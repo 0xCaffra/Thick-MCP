@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "artex-jadx-mcp"
+version = "0.1.0"
+description = "Static-analysis MCP server for Java desktop thick clients, built for ARTEX."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "ARTEX thick-client workstream" }]
+keywords = ["mcp", "java", "static-analysis", "pentest", "artex", "jadx", "tree-sitter"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Security",
+]
+dependencies = [
+    "mcp>=1.2.0,<2",
+    "tree-sitter>=0.23",
+    "tree-sitter-java>=0.23",
+]
+
+[project.optional-dependencies]
+http = [
+    "uvicorn>=0.27",
+    "starlette>=0.37",
+]
+dev = [
+    "pytest>=7.4",
+    "uvicorn>=0.27",
+    "starlette>=0.37",
+]
+
+[project.scripts]
+artex-jadx-mcp = "artex_jadx_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["artex_jadx_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

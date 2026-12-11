@@ -1,0 +1,50 @@
+[Unit]
+Description=ARTEX jadx MCP server (remote static-analysis MCP)
+Documentation=https://github.com/BaaRai/ARTEX/blob/main/docs/jadx-mcp-spec.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=artex-mcp
+Group=artex-mcp
+
+# Where the Python venv for this MCP lives. Create with:
+#   sudo mkdir -p /opt/artex-jadx-mcp && sudo chown artex-mcp:artex-mcp /opt/artex-jadx-mcp
+#   sudo -u artex-mcp python3 -m venv /opt/artex-jadx-mcp/.venv
+#   sudo -u artex-mcp /opt/artex-jadx-mcp/.venv/bin/pip install 'artex-jadx-mcp[http]'
+Environment=ARTEX_JADX_WORKSPACE=/var/lib/artex-jadx-mcp
+Environment=ARTEX_JADX_LOG_LEVEL=INFO
+Environment=ARTEX_JADX_BIN=/usr/local/bin/jadx
+
+# Keep the bearer token out of the unit file: drop it in
+# /etc/artex-jadx-mcp.env with 0600 perms and a single line:
+#   ARTEX_JADX_HTTP_TOKEN=<your token>
+EnvironmentFile=/etc/artex-jadx-mcp.env
+
+ExecStart=/opt/artex-jadx-mcp/.venv/bin/artex-jadx-mcp --http --host 0.0.0.0 --port 9876
+
+Restart=on-failure
+RestartSec=3s
+
+# Hardening — this service only ever reads local jars and writes to its
+# own workspace; it should never need the rest of the filesystem or raw
+# networking primitives.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/artex-jadx-mcp
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

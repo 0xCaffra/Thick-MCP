@@ -1,0 +1,17 @@
+.venv
+.venv_test
+.pytest_cache
+__pycache__
+*.pyc
+build
+dist
+*.egg-info
+.git
+.gitignore
+tests
+skill
+docs
+deploy
+Dockerfile
+.dockerignore
+workspace
