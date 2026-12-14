@@ -15,8 +15,15 @@
 #
 # What this does NOT do:
 #   - Install a reverse proxy or TLS. Sort that separately if you need it
-#     (the service listens on 0.0.0.0:9876 by default).
-#   - Open any firewall ports. If you have one, allow 9876/tcp from ARTEX_IP.
+#     (the service listens on $HOST:$PORT, default 0.0.0.0:9876).
+#   - Open any firewall ports. If you have one, allow $PORT/tcp from ARTEX_IP.
+#
+# Change host/port at install time:
+#   sudo PORT=12345 bash deploy/install.sh
+#   sudo HOST=127.0.0.1 PORT=12345 bash deploy/install.sh
+#
+# Change port later without reinstalling: edit /etc/artex-jadx-mcp.env and
+# run `sudo systemctl restart artex-jadx-mcp`.
 
 set -euo pipefail
 
@@ -26,6 +33,13 @@ DATA_DIR="${DATA_DIR:-/var/lib/artex-jadx-mcp}"
 SERVICE_USER="${SERVICE_USER:-artex-mcp}"
 ENV_FILE="${ENV_FILE:-/etc/artex-jadx-mcp.env}"
 UNIT_FILE="/etc/systemd/system/artex-jadx-mcp.service"
+# Listening host/port. Override at install time:
+#   sudo PORT=12345 bash deploy/install.sh
+#   sudo HOST=127.0.0.1 PORT=12345 bash deploy/install.sh
+# After install, edit /etc/artex-jadx-mcp.env and `systemctl restart artex-jadx-mcp`
+# to change them without reinstalling.
+PORT="${PORT:-9876}"
+HOST="${HOST:-0.0.0.0}"
 
 # Where this script lives — we copy the sibling package from here.
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -117,15 +131,23 @@ sudo -u "$SERVICE_USER" "$INSTALL_DIR/.venv/bin/artex-jadx-mcp" --self-check
 # -- 5. token ----------------------------------------------------------------
 
 if [[ ! -f "$ENV_FILE" ]]; then
-  say "Generating bearer token into $ENV_FILE"
+  say "Generating bearer token into $ENV_FILE (host=$HOST port=$PORT)"
   TOKEN=$(sudo -u "$SERVICE_USER" "$INSTALL_DIR/.venv/bin/artex-jadx-mcp" --generate-token 2>/dev/null)
   umask 077
-  printf 'ARTEX_JADX_HTTP_TOKEN=%s\n' "$TOKEN" > "$ENV_FILE"
+  {
+    printf 'ARTEX_JADX_HTTP_TOKEN=%s\n' "$TOKEN"
+    printf 'ARTEX_JADX_HTTP_HOST=%s\n' "$HOST"
+    printf 'ARTEX_JADX_HTTP_PORT=%s\n' "$PORT"
+  } > "$ENV_FILE"
   chown root:root "$ENV_FILE"
   chmod 0600 "$ENV_FILE"
 else
-  say "Token file $ENV_FILE already exists — leaving it alone"
-  TOKEN=$(. "$ENV_FILE"; printf '%s' "$ARTEX_JADX_HTTP_TOKEN")
+  say "Token file $ENV_FILE already exists — updating host/port only (token kept)"
+  TOKEN=$(. "$ENV_FILE"; printf '%s' "${ARTEX_JADX_HTTP_TOKEN:-}")
+  # Rewrite HOST/PORT in place; leave everything else as-is.
+  sed -i '/^ARTEX_JADX_HTTP_HOST=/d; /^ARTEX_JADX_HTTP_PORT=/d' "$ENV_FILE"
+  printf 'ARTEX_JADX_HTTP_HOST=%s\n' "$HOST" >> "$ENV_FILE"
+  printf 'ARTEX_JADX_HTTP_PORT=%s\n' "$PORT" >> "$ENV_FILE"
 fi
 
 # -- 6. systemd unit ---------------------------------------------------------
@@ -144,8 +166,8 @@ cat <<EOF
 =============================================================================
 artex-jadx-mcp is up.
 
-  Endpoint:      http://$(hostname -I 2>/dev/null | awk '{print $1}'):9876/mcp
-  Health:        http://$(hostname -I 2>/dev/null | awk '{print $1}'):9876/health
+  Endpoint:      http://$(hostname -I 2>/dev/null | awk '{print $1}'):$PORT/mcp
+  Health:        http://$(hostname -I 2>/dev/null | awk '{print $1}'):$PORT/health
   Workspace:     $DATA_DIR
   Place jars:    $DATA_DIR/inputs/<task-id>/<name>.jar
   Service unit:  $UNIT_FILE
@@ -154,15 +176,17 @@ artex-jadx-mcp is up.
 Register in ARTEX (mcp_servers row):
   name        : jadx
   transport   : http
-  url         : http://<this-host>:9876/mcp
+  url         : http://<this-host>:$PORT/mcp
   env         : {"Authorization": "Bearer $TOKEN"}
   enabled     : true
   timeout_seconds : 180
+
+Change port later: edit ARTEX_JADX_HTTP_PORT in $ENV_FILE and restart.
 
 Useful commands:
   systemctl status  artex-jadx-mcp
   systemctl restart artex-jadx-mcp
   journalctl -u     artex-jadx-mcp -f
-  curl -s http://127.0.0.1:9876/health
+  curl -s http://127.0.0.1:$PORT/health
 =============================================================================
 EOF
