@@ -91,15 +91,31 @@ endpoint works for Claude Desktop, custom agents, or any other MCP client.
 **Fastest path — one-shot systemd installer** (on a clean Linux host, as root):
 
 ```bash
-git clone https://github.com/<you>/artex-jadx-mcp.git /tmp/artex-jadx-mcp
-cd /tmp/artex-jadx-mcp
+git clone https://github.com/0xCaffra/Thick-MCP.git /tmp/thick-mcp
+cd /tmp/thick-mcp
 sudo bash deploy/install.sh
 # prints the bearer token + client registration snippet at the end
 ```
 
 This installs jadx + JRE, creates a service user, puts the Python package in a
 venv, generates a bearer token under `/etc/artex-jadx-mcp.env`, and enables the
-systemd unit listening on `0.0.0.0:9876`.
+systemd unit listening on `0.0.0.0:9876` by default.
+
+**Pick a different host/port** — either at install time or later, no reinstall needed:
+
+```bash
+# Install-time override:
+sudo PORT=12345 bash deploy/install.sh
+sudo HOST=127.0.0.1 PORT=12345 bash deploy/install.sh   # bind to loopback only
+
+# After install, change without reinstalling:
+sudoedit /etc/artex-jadx-mcp.env         # set ARTEX_JADX_HTTP_PORT=12345
+sudo systemctl restart artex-jadx-mcp
+```
+
+Both `ARTEX_JADX_HTTP_HOST` and `ARTEX_JADX_HTTP_PORT` live in
+`/etc/artex-jadx-mcp.env` alongside the bearer token; systemd reads them on
+every restart.
 
 **Manual path, or non-systemd hosts:**
 
@@ -108,6 +124,9 @@ systemd unit listening on `0.0.0.0:9876`.
 artex-jadx-mcp --generate-token    # generate and save a bearer token
 export ARTEX_JADX_HTTP_TOKEN="<paste>"
 artex-jadx-mcp --http --host 0.0.0.0 --port 9876
+# or drive via env:
+export ARTEX_JADX_HTTP_HOST=0.0.0.0 ARTEX_JADX_HTTP_PORT=9876
+artex-jadx-mcp --http
 ```
 
 Docker image is at [`Dockerfile`](Dockerfile); alternative recipes (reverse

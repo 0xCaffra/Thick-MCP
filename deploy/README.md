@@ -1,9 +1,43 @@
 # Deploying artex-jadx-mcp on your own server
 
-Two supported ways to host the MCP so ARTEX connects to it over HTTP instead of
-spawning it over stdio.
+Three supported ways to host the MCP so ARTEX (or any MCP client) connects
+over HTTP instead of spawning it over stdio.
 
-## Option A: Docker (simplest)
+## Option 0: one-shot installer (fastest)
+
+On a clean Debian/Ubuntu/Fedora-ish Linux host, as root:
+
+```bash
+git clone https://github.com/0xCaffra/Thick-MCP.git
+cd Thick-MCP
+sudo bash deploy/install.sh
+# Prints the bearer token + client registration snippet at the end.
+```
+
+Installs jadx + JRE, creates the `artex-mcp` service user, stages sources into
+`/opt/artex-jadx-mcp/src`, installs the Python package into a venv, drops a
+bearer token into `/etc/artex-jadx-mcp.env` (0600 root), installs the systemd
+unit, and starts the service on `0.0.0.0:9876`.
+
+**Change host/port — install time or later:**
+
+```bash
+# At install time:
+sudo PORT=12345 bash deploy/install.sh
+sudo HOST=127.0.0.1 PORT=12345 bash deploy/install.sh   # loopback only
+
+# Later, without reinstalling:
+sudoedit /etc/artex-jadx-mcp.env    # set ARTEX_JADX_HTTP_PORT=12345
+sudo systemctl restart artex-jadx-mcp
+```
+
+Health probe: `curl http://127.0.0.1:$PORT/health` returns `{"ok":true}` (no
+auth needed for `/health`).
+
+The rest of this doc covers Docker and the hand-rolled systemd path in case
+you can't or don't want to use the installer.
+
+## Option A: Docker
 
 ```bash
 # On the server that will run the MCP:
