@@ -16,6 +16,7 @@ Environment:
 from __future__ import annotations
 
 import argparse
+import os
 import secrets
 import sys
 
@@ -73,10 +74,11 @@ def main() -> None:
                         help="serve over HTTP instead of stdio")
     parser.add_argument("--sse", action="store_true",
                         help="with --http, use legacy SSE transport instead of streamable-http")
-    parser.add_argument("--host", default="0.0.0.0",
-                        help="bind host for HTTP mode (default: 0.0.0.0)")
-    parser.add_argument("--port", type=int, default=9876,
-                        help="bind port for HTTP mode (default: 9876)")
+    parser.add_argument("--host", default=os.environ.get("ARTEX_JADX_HTTP_HOST", "0.0.0.0"),
+                        help="bind host for HTTP mode (env: ARTEX_JADX_HTTP_HOST, default: 0.0.0.0)")
+    parser.add_argument("--port", type=int,
+                        default=int(os.environ.get("ARTEX_JADX_HTTP_PORT", "9876")),
+                        help="bind port for HTTP mode (env: ARTEX_JADX_HTTP_PORT, default: 9876)")
     parser.add_argument("--token", default=None,
                         help="bearer token for HTTP mode (overrides ARTEX_JADX_HTTP_TOKEN)")
     args = parser.parse_args()

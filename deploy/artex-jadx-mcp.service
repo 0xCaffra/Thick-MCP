@@ -16,13 +16,19 @@ Group=artex-mcp
 Environment=ARTEX_JADX_WORKSPACE=/var/lib/artex-jadx-mcp
 Environment=ARTEX_JADX_LOG_LEVEL=INFO
 Environment=ARTEX_JADX_BIN=/usr/local/bin/jadx
+# Defaults — override in /etc/artex-jadx-mcp.env if you want a different port/host.
+Environment=ARTEX_JADX_HTTP_HOST=0.0.0.0
+Environment=ARTEX_JADX_HTTP_PORT=9876
 
-# Keep the bearer token out of the unit file: drop it in
-# /etc/artex-jadx-mcp.env with 0600 perms and a single line:
+# /etc/artex-jadx-mcp.env (0600, owned by root) holds the bearer token and
+# optionally overrides the host/port:
 #   ARTEX_JADX_HTTP_TOKEN=<your token>
+#   ARTEX_JADX_HTTP_PORT=12345        # optional
+#   ARTEX_JADX_HTTP_HOST=127.0.0.1    # optional
+# After editing: sudo systemctl restart artex-jadx-mcp
 EnvironmentFile=/etc/artex-jadx-mcp.env
 
-ExecStart=/opt/artex-jadx-mcp/.venv/bin/artex-jadx-mcp --http --host 0.0.0.0 --port 9876
+ExecStart=/opt/artex-jadx-mcp/.venv/bin/artex-jadx-mcp --http
 
 Restart=on-failure
 RestartSec=3s
